@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eee1">
+<meta name="color-scheme" content="light">
+<title>原稿帖（Genkō-chō）— 400字詰め原稿用紙で書く帖</title>
+<meta name="description" content="書いた文章が400字詰め原稿用紙に縦書きで流れ込む執筆帖。文字数・枚数・目標・下書き棚・日々の歩みを記録します。">
+<style>
+:root{
+  --paper:#f4eee1; --sheet:#fffdf6; --ink:#26221c; --muted:#6f675a;
+  --verm:#b83a26; --indigo:#2f4b7c; --sage:#5c7a5a; --line:#ddd2ba;
+  --grid:#c9b896; --radius:14px;
+  --shadow:0 1px 2px rgba(60,48,25,.08),0 10px 30px rgba(60,48,25,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  line-height:1.7;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid var(--indigo);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 72px}
+header{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.seal{width:58px;height:58px;flex:none;background:var(--verm);color:#fff8ec;border-radius:8px;
+  display:grid;place-items:center;font-size:30px;line-height:1;box-shadow:var(--shadow);transform:rotate(-2deg)}
+h1{margin:0;font-size:clamp(30px,5vw,44px);letter-spacing:.14em;line-height:1.15}
+h1 .en{display:block;font-size:12px;letter-spacing:.34em;color:var(--muted);margin-top:6px;font-family:Georgia,serif}
+.lede{margin:0 0 4px auto;max-width:430px;color:var(--muted);font-size:15px}
+.rank{margin-left:auto;text-align:right}
+.rank b{color:var(--verm);font-size:18px}
+.rank span{display:block;color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px;margin-top:26px;align-items:start}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.panel h2{margin:0 0 12px;font-size:18px;letter-spacing:.18em}
+.panel h2 small{color:var(--muted);letter-spacing:.05em;font-size:12px;margin-left:8px}
+label{display:block;font-size:13px;color:var(--muted);letter-spacing:.12em;margin:14px 0 6px}
+input[type=text],select,textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:16px}
+textarea{min-height:340px;resize:vertical;line-height:1.95}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--indigo);outline:none;box-shadow:0 0 0 3px rgba(47,75,124,.18)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--ink);color:#fff8ec;border:1px solid var(--ink);border-radius:10px;padding:9px 16px;letter-spacing:.06em}
+.btn:hover{background:#3a342b}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.verm{background:var(--verm);border-color:var(--verm)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.stat{border-top:2px solid var(--line);padding-top:8px}
+.stat b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.1em}
+.goalbar{height:10px;background:#eee4cd;border-radius:99px;overflow:hidden;margin-top:8px}
+.goalbar i{display:block;height:100%;width:0;background:var(--sage);border-radius:99px;transition:width .35s ease}
+.goalmsg{font-size:13px;color:var(--muted);margin:6px 0 0}
+.saved{font-size:13px;color:var(--sage);min-height:1.5em;margin:8px 0 0}
+.sheetwrap{position:sticky;top:18px}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:22px 18px 14px}
+.sheethead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
+.sheethead b{letter-spacing:.2em;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheethead span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;flex:none}
+.genko{display:flex;flex-direction:row-reverse;justify-content:flex-start;overflow:hidden}
+.col{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+.cell{aspect-ratio:1;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);
+  display:grid;place-items:center;font-size:clamp(11px,1.9vw,19px);line-height:1;color:var(--ink)}
+.col:first-child .cell{border-right:1px solid var(--grid)}
+.col:last-child .cell{border-left:1px solid var(--grid)}
+.cell.top{border-top:1px solid var(--grid)}
+.cell.empty{color:transparent}
+.cell.cursor{background:#f6e7c8;box-shadow:inset 0 0 0 2px var(--verm)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+.pager span{font-variant-numeric:tabular-nums;color:var(--muted)}
+.shelf{margin-top:26px}
+.drafts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.draft{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.draft b{display:block;letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft p{margin:6px 0;color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.draft .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty-note{color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.week{display:flex;gap:8px;align-items:flex-end;height:96px;margin-top:10px}
+.day{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.day i{display:block;margin:0 auto 6px;width:70%;max-width:34px;background:var(--indigo);border-radius:5px 5px 0 0;min-height:3px}
+.day.today i{background:var(--verm)}
+.day b{display:block;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+footer a{color:var(--indigo)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fff8ec;
+  padding:11px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .sheetwrap{position:static;order:-1}
+  .lede{margin-left:0}
+  .rank{margin-left:0;text-align:left}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  textarea{min-height:240px}
+  .cell{font-size:clamp(10px,3.4vw,17px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="seal" aria-hidden="true">原</div>
+    <h1>原稿帖<span class="en">GENKŌ-CHŌ — MANUSCRIPT LEDGER</span></h1>
+    <div class="rank" aria-live="polite">
+      <b id="rankName">墨の見習い</b>
+      <span id="rankNote">累計 0 字</span>
+    </div>
+    <p class="lede">書いた文章が、400字詰め原稿用紙に縦書きで流れ込みます。枚数を数え、目標を立て、下書きを棚に収める帖です。</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="writeH">
+      <h2 id="writeH">書く<small>入力すると右の原稿用紙に流れます</small></h2>
+      <label for="title">題名</label>
+      <input type="text" id="title" maxlength="80" placeholder="無題" autocomplete="off">
+      <label for="body">本文</label>
+      <textarea id="body" placeholder="ここに書き始めてください。改行すると原稿用紙の次の行へ移ります。" aria-describedby="savedNote"></textarea>
+      <p class="saved" id="savedNote" role="status"></p>
+      <div class="row">
+        <button class="btn verm" id="shelve" type="button">下書き棚に収める</button>
+        <button class="btn ghost" id="sample" type="button">見本を入れる</button>
+        <button class="btn ghost" id="copy" type="button">本文をコピー</button>
+        <button class="btn ghost" id="download" type="button">.txt で保存</button>
+        <button class="btn ghost" id="clear" type="button">白紙にする</button>
+      </div>
+
+      <div class="stats" aria-label="本文の統計">
+        <div class="stat"><b id="stChars">0</b><span>文字（空白除く）</span></div>
+        <div class="stat"><b id="stPages">0.0</b><span>原稿用紙（枚）</span></div>
+        <div class="stat"><b id="stParas">0</b><span>段落</span></div>
+        <div class="stat"><b id="stRead">0分</b><span>読む目安</span></div>
+      </div>
+
+      <label for="goal">今日の目標</label>
+      <select id="goal">
+        <option value="400">400字（原稿用紙1枚）</option>
+        <option value="800">800字（2枚）</option>
+        <option value="1200">1200字（3枚）</option>
+        <option value="2000">2000字（5枚）</option>
+        <option value="4000">4000字（10枚）</option>
+      </select>
+      <div class="goalbar" role="progressbar" aria-label="今日の目標の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalBarWrap"><i id="goalBar"></i></div>
+      <p class="goalmsg" id="goalMsg"></p>
+
+      <h2 style="margin-top:26px">この7日の歩み<small>新しく書いた字数</small></h2>
+      <div class="week" id="week" aria-label="直近7日に書いた字数の棒グラフ"></div>
+    </section>
+
+    <div class="sheetwrap">
+      <section class="sheet" aria-labelledby="sheetH">
+        <div class="sheethead">
+          <b id="sheetH">無題</b>
+          <span id="sheetMeta">400字詰め ・ 1 / 1 枚目</span>
+        </div>
+        <div class="genko" id="genko" role="img" aria-label="原稿用紙のプレビュー"></div>
+        <div class="pager">
+          <button class="btn ghost" id="prevPage" type="button">← 前の枚</button>
+          <span id="pageLabel">1 / 1</span>
+          <button class="btn ghost" id="nextPage" type="button">次の枚 →</button>
+        </div>
+      </section>
+      <p style="color:var(--muted);font-size:13px;margin:12px 4px 0">朱の枠が、いま書いている場所です。改行は行の残りを空けて次へ移ります。句読点も1マスに数える素朴な詰め方です。</p>
+    </div>
+  </div>
+
+  <section class="panel shelf" aria-labelledby="shelfH">
+    <h2 id="shelfH">下書き棚<small>この端末のブラウザに保存されます</small></h2>
+    <div class="drafts" id="drafts"></div>
+  </section>
+
+  <footer>
+    Museの工房の作品です。<a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a> ・ 本文は外部へ送信されません。
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const ROWS = 20, COLS = 20, PER_PAGE = ROWS * COLS;
+const KEY = "genko-cho-v1";
+const RANKS = [
+  [0, "墨の見習い"], [400, "一枚書き"], [2000, "五枚書き"], [6000, "帖の書き手"],
+  [15000, "原稿の主"], [40000, "文豪の卵"], [100000, "原稿帖の主"]
+];
+const SAMPLE_TITLE = "朝の駅";
+const SAMPLE = "朝の駅は、まだ半分眠っていた。\n改札の向こうで、始発の列車が小さく息を吐く。私は原稿用紙の束を鞄に押し込み、昨夜書き残した一文を頭の中で転がした。\n「結末は、朝に決める」\nそう決めたはずなのに、ペンはまだ迷っている。けれど迷う時間もまた、文章の一部なのだと思う。列車の窓に映る自分の顔が、少しだけ笑っていた。";
+
+function localDate(d){
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function isDateStr(s){
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+function sanitize(raw){
+  const out = { title: "", body: "", goal: 800, drafts: [], daily: {}, totalWritten: 0 };
+  if (!raw || typeof raw !== "object") return out;
+  if (typeof raw.title === "string") out.title = raw.title.slice(0, 80);
+  if (typeof raw.body === "string") out.body = raw.body.slice(0, 200000);
+  if ([400, 800, 1200, 2000, 4000].includes(raw.goal)) out.goal = raw.goal;
+  if (Number.isFinite(raw.totalWritten) && raw.totalWritten >= 0) out.totalWritten = Math.floor(raw.totalWritten);
+  if (raw.daily && typeof raw.daily === "object"){
+    for (const [k, v] of Object.entries(raw.daily)){
+      if (isDateStr(k) && Number.isFinite(v) && v >= 0) out.daily[k] = Math.floor(v);
+    }
+  }
+  if (Array.isArray(raw.drafts)){
+    const seen = new Set();
+    for (const d of raw.drafts.slice(0, 60)){
+      if (!d || typeof d !== "object" || typeof d.body !== "string") continue;
+      let id = typeof d.id === "string" && d.id ? d.id : "d" + Math.random().toString(36).slice(2, 9);
+      while (seen.has(id)) id += "x";
+      seen.add(id);
+      out.drafts.push({
+        id,
+        title: typeof d.title === "string" ? d.title.slice(0, 80) : "",
+        body: d.body.slice(0, 200000),
+        updated: isDateStr(d.updated) ? d.updated : localDate(new Date())
+      });
+    }
+  }
+  return out;
+}
+function load(){
+  try { return sanitize(JSON.parse(localStorage.getItem(KEY) || "null")); }
+  catch (e) { return sanitize(null); }
+}
+let state = load();
+let page = 0;
+let prevNonSpace = countNonSpace(state.body);
+
+const $ = id => document.getElementById(id);
+const els = { title: $("title"), body: $("body"), goal: $("goal"), genko: $("genko") };
+
+function countNonSpace(s){ return [...s].filter(c => !/\s/.test(c)).length; }
+
+// 本文を原稿用紙のマス列へ。改行はその行（列）の残りを空ける。
+function toCells(text){
+  const cells = [];
+  for (const ch of text){
+    if (ch === "\n"){
+      const rem = ROWS - (cells.length % ROWS);
+      for (let i = 0; i < rem; i++) cells.push("");
+    } else if (ch === "\r"){
+      continue;
+    } else {
+      cells.push(ch === " " || ch === "　" ? "" : ch);
+    }
+  }
+  return cells;
+}
+function pageCount(cells){ return Math.max(1, Math.ceil((cells.length + 1) / PER_PAGE)); }
+function rankFor(total){
+  let name = RANKS[0][1], next = null;
+  for (const [need, label] of RANKS){
+    if (total >= need) name = label;
+    else { next = need; break; }
+  }
+  return { name, next };
+}
+
+let toastTimer = 0;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function save(note){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    if (note) $("savedNote").textContent = note;
+    return true;
+  } catch (e) {
+    $("savedNote").textContent = "保存できませんでした（ブラウザの保存容量を確認してください）";
+    return false;
+  }
+}
+
+function renderSheet(cells){
+  const pages = pageCount(cells);
+  if (page > pages - 1) page = pages - 1;
+  if (page < 0) page = 0;
+  const start = page * PER_PAGE;
+  const cursorIdx = cells.length;
+  let html = "";
+  for (let c = 0; c < COLS; c++){
+    html += '<div class="col">';
+    for (let r = 0; r < ROWS; r++){
+      const idx = start + c * ROWS + r;
+      const ch = idx < cells.length ? cells[idx] : "";
+      const cls = "cell" + (r === 0 ? " top" : "") + (ch ? "" : " empty") + (idx === cursorIdx ? " cursor" : "");
+      html += '<div class="' + cls + '">' + escapeHtml(ch || "・") + "</div>";
+    }
+    html += "</div>";
+  }
+  els.genko.innerHTML = html;
+  $("sheetH").textContent = state.title.trim() || "無題";
+  $("sheetMeta").textContent = "400字詰め ・ " + (page + 1) + " / " + pages + " 枚目";
+  $("pageLabel").textContent = (page + 1) + " / " + pages;
+  $("prevPage").disabled = page === 0;
+  $("nextPage").disabled = page >= pages - 1;
+  els.genko.setAttribute("aria-label",
+    "原稿用紙プレビュー " + pages + "枚中" + (page + 1) + "枚目、本文" + countNonSpace(state.body) + "字");
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderStats(cells){
+  const chars = countNonSpace(state.body);
+  const paras = state.body.split(/\n+/).filter(p => p.trim()).length;
+  $("stChars").textContent = chars.toLocaleString("ja-JP");
+  $("stPages").textContent = (cells.length / PER_PAGE).toFixed(1);
+  $("stParas").textContent = paras;
+  $("stRead").textContent = chars === 0 ? "0分" : Math.max(1, Math.round(chars / 500)) + "分";
+  const today = state.daily[localDate(new Date())] || 0;
+  const pct = Math.min(100, Math.round(today / state.goal * 100));
+  $("goalBar").style.width = pct + "%";
+  $("goalBarWrap").setAttribute("aria-valuenow", pct);
+  $("goalMsg").textContent = today >= state.goal
+    ? "今日の目標 " + state.goal + "字を達成しました（" + today + "字）。よく書きました。"
+    : "今日 " + today + "字 / 目標 " + state.goal + "字（あと " + (state.goal - today) + "字）";
+  const r = rankFor(state.totalWritten);
+  $("rankName").textContent = r.name;
+  $("rankNote").textContent = "累計 " + state.totalWritten.toLocaleString("ja-JP") + " 字" +
+    (r.next ? " ・ 次の位まで " + (r.next - state.totalWritten).toLocaleString("ja-JP") + " 字" : " ・ 最高位");
+  // 7日の歩み
+  const days = [];
+  for (let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push({ key: localDate(d), label: (d.getMonth() + 1) + "/" + d.getDate(), n: state.daily[localDate(d)] || 0, today: i === 0 });
+  }
+  const max = Math.max(1, ...days.map(d => d.n));
+  $("week").innerHTML = days.map(d =>
+    '<div class="day' + (d.today ? " today" : "") + '"><b>' + d.n + '</b><i style="height:' +
+    Math.max(3, Math.round(d.n / max * 56)) + 'px"></i>' + d.label + "</div>"
+  ).join("");
+}
+
+function renderDrafts(){
+  const box = $("drafts");
+  if (!state.drafts.length){
+    box.innerHTML = '<div class="empty-note">まだ下書きがありません。「下書き棚に収める」で、今の本文をここに残せます。</div>';
+    return;
+  }
+  box.innerHTML = state.drafts.map(d =>
+    '<article class="draft"><b>' + escapeHtml(d.title.trim() || "無題") + "</b>" +
+    "<p>" + escapeHtml(d.body.slice(0, 120)) + "</p>" +
+    '<div class="meta">' + countNonSpace(d.body).toLocaleString("ja-JP") + "字 ・ " + d.updated + " 更新</div>" +
+    '<div class="row" style="margin-top:10px">' +
+    '<button class="btn ghost" type="button" data-load="' + escapeHtml(d.id) + '">開く</button>' +
+    '<button class="btn ghost" type="button" data-del="' + escapeHtml(d.id) + '">捨てる</button></div></article>'
+  ).join("");
+}
+
+function render(followCursor){
+  const cells = toCells(state.body);
+  if (followCursor) page = pageCount(cells) - 1;
+  renderSheet(cells);
+  renderStats(cells);
+}
+
+els.title.value = state.title;
+els.body.value = state.body;
+els.goal.value = String(state.goal);
+
+let saveTimer = 0;
+function onEdit(){
+  state.title = els.title.value;
+  state.body = els.body.value;
+  const now = countNonSpace(state.body);
+  const delta = now - prevNonSpace;
+  if (delta > 0){
+    const today = localDate(new Date());
+    state.daily[today] = (state.daily[today] || 0) + delta;
+    state.totalWritten += delta;
+  }
+  prevNonSpace = now;
+  render(true);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => save("自動保存しました（" + new Date().toLocaleTimeString("ja-JP") + "）"), 400);
+}
+els.title.addEventListener("input", onEdit);
+els.body.addEventListener("input", onEdit);
+els.goal.addEventListener("change", () => {
+  state.goal = Number(els.goal.value);
+  save("目標を保存しました");
+  render(false);
+});
+$("prevPage").addEventListener("click", () => { page--; render(false); });
+$("nextPage").addEventListener("click", () => { page++; render(false); });
+
+$("shelve").addEventListener("click", () => {
+  if (!state.body.trim()){ toast("本文が空です。まず何か書いてみてください"); return; }
+  const today = localDate(new Date());
+  const existing = state.drafts.findIndex(d => d.title === state.title && state.title.trim());
+  if (existing >= 0){
+    state.drafts[existing].body = state.body;
+    state.drafts[existing].updated = today;
+    if (save()) toast("下書き「" + (state.title.trim() || "無題") + "」を更新しました");
+  } else {
+    state.drafts.unshift({
+      id: "d" + Date.now().toString(36),
+      title: state.title, body: state.body, updated: today
+    });
+    state.drafts = state.drafts.slice(0, 60);
+    if (save()) toast("下書き棚に収めました");
+  }
+  renderDrafts();
+});
+$("drafts").addEventListener("click", e => {
+  const loadId = e.target.getAttribute && e.target.getAttribute("data-load");
+  const delId = e.target.getAttribute && e.target.getAttribute("data-del");
+  if (loadId){
+    const d = state.drafts.find(x => x.id === loadId);
+    if (!d) return;
+    if (state.body.trim() && state.body !== d.body &&
+        !confirm("今の本文を下書き「" + (d.title.trim() || "無題") + "」に置き換えますか？")) return;
+    state.title = d.title; state.body = d.body;
+    els.title.value = d.title; els.body.value = d.body;
+    prevNonSpace = countNonSpace(d.body);
+    save("下書きを開きました");
+    render(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (delId){
+    const d = state.drafts.find(x => x.id === delId);
+    if (!d || !confirm("下書き「" + (d.title.trim() || "無題") + "」を捨てますか？")) return;
+    state.drafts = state.drafts.filter(x => x.id !== delId);
+    save();
+    renderDrafts();
+    toast("下書きを捨てました");
+  }
+});
+$("sample").addEventListener("click", () => {
+  if (state.body.trim() && !confirm("今の本文を見本に置き換えますか？")) return;
+  state.title = SAMPLE_TITLE; state.body = SAMPLE;
+  els.title.value = SAMPLE_TITLE; els.body.value = SAMPLE;
+  prevNonSpace = countNonSpace(SAMPLE);
+  save("見本を入れました");
+  render(true);
+});
+$("clear").addEventListener("click", () => {
+  if (!state.body.trim() && !state.title.trim()){ toast("すでに白紙です"); return; }
+  if (!confirm("題名と本文を白紙にしますか？（下書き棚は残ります）")) return;
+  state.title = ""; state.body = "";
+  els.title.value = ""; els.body.value = "";
+  prevNonSpace = 0;
+  save("白紙にしました");
+  render(true);
+  els.body.focus();
+});
+$("copy").addEventListener("click", async () => {
+  const text = (state.title.trim() ? state.title.trim() + "\n\n" : "") + state.body;
+  if (!text.trim()){ toast("コピーする本文がありません"); return; }
+  try { await navigator.clipboard.writeText(text); toast("本文をコピーしました"); }
+  catch (e) { toast("コピーできませんでした。本文を選択してコピーしてください"); }
+});
+$("download").addEventListener("click", () => {
+  if (!state.body.trim()){ toast("保存する本文がありません"); return; }
+  const name = (state.title.trim() || "無題").replace(/[\\/:*?"<>|]/g, "_") + ".txt";
+  const blob = new Blob([(state.title.trim() ? state.title.trim() + "\n\n" : "") + state.body],
+    { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(name + " を保存しました");
+});
+
+renderDrafts();
+render(true);
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
