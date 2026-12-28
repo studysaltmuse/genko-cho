@@ -78,6 +78,11 @@ input[type=text]:focus,select:focus,textarea:focus{border-color:var(--indigo);ou
 .draft p{margin:6px 0;color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .draft .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .empty-note{color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.proof{margin:10px 0 0;padding:0;list-style:none}
+.proof li{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0;color:var(--muted);font-size:14px}
+.proof li.warn{border-left-color:var(--verm)}
+.proof b{color:var(--ink)}
+.search{margin-bottom:14px}
 .week{display:flex;gap:8px;align-items:flex-end;height:96px;margin-top:10px}
 .day{flex:1;text-align:center;font-size:12px;color:var(--muted)}
 .day i{display:block;margin:0 auto 6px;width:70%;max-width:34px;background:var(--indigo);border-radius:5px 5px 0 0;min-height:3px}
@@ -128,6 +133,7 @@ footer a{color:var(--indigo)}
         <button class="btn ghost" id="copy" type="button">本文をコピー</button>
         <button class="btn ghost" id="download" type="button">.txt で保存</button>
         <button class="btn ghost" id="clear" type="button">白紙にする</button>
+        <button class="btn ghost" id="undoBtn" type="button" disabled>ひとつ戻す</button>
       </div>
 
       <div class="stats" aria-label="本文の統計">
@@ -147,6 +153,9 @@ footer a{color:var(--indigo)}
       </select>
       <div class="goalbar" role="progressbar" aria-label="今日の目標の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalBarWrap"><i id="goalBar"></i></div>
       <p class="goalmsg" id="goalMsg"></p>
+
+      <h2 style="margin-top:26px">校正メモ<small>文章の癖をその場で見る</small></h2>
+      <ul class="proof" id="proof" aria-label="校正メモ"></ul>
 
       <h2 style="margin-top:26px">この7日の歩み<small>新しく書いた字数</small></h2>
       <div class="week" id="week" aria-label="直近7日に書いた字数の棒グラフ"></div>
@@ -171,6 +180,8 @@ footer a{color:var(--indigo)}
 
   <section class="panel shelf" aria-labelledby="shelfH">
     <h2 id="shelfH">下書き棚<small>この端末のブラウザに保存されます</small></h2>
+    <label for="draftSearch">下書きを検索</label>
+    <input type="text" id="draftSearch" class="search" placeholder="題名や本文の一部" autocomplete="off">
     <div class="drafts" id="drafts"></div>
   </section>
 
@@ -237,6 +248,13 @@ function load(){
 let state = load();
 let page = 0;
 let prevNonSpace = countNonSpace(state.body);
+let peakNonSpace = prevNonSpace; // 消して書き直しても今日の字数を二重に稼げないよう到達点を覚える
+let undoSnap = null;
+function snapshot(label){
+  undoSnap = { label, state: JSON.parse(JSON.stringify(state)) };
+  $("undoBtn").disabled = false;
+  $("undoBtn").textContent = "ひとつ戻す（" + label + "）";
+}
 
 const $ = id => document.getElementById(id);
 const els = { title: $("title"), body: $("body"), goal: $("goal"), genko: $("genko") };
@@ -266,6 +284,33 @@ function rankFor(total){
     else { next = need; break; }
   }
   return { name, next };
+}
+
+// 校正メモ: 一文の長さ・漢字率・同じ文末の連続を数える（純粋関数、Nodeで検証可能）
+function analyzeProof(text){
+  const sentences = text.split(/(?<=[。！？!?])|\n+/).map(t => t.trim()).filter(Boolean);
+  const lens = sentences.map(t => countNonSpace(t));
+  const chars = countNonSpace(text);
+  const kanji = [...text].filter(c => /[\u4e00-\u9fff]/.test(c)).length;
+  const endings = sentences.map(t => {
+    const m = t.replace(/[。！？!?」』）)]+$/, "").match(/(です|ます|である|だった|した|だ|る|た)$/);
+    return m ? m[1] : "";
+  });
+  let streak = 0, maxStreak = 0, streakWord = "";
+  endings.forEach((e, i) => {
+    streak = e && e === endings[i - 1] ? streak + 1 : (e ? 1 : 0);
+    if (streak > maxStreak){ maxStreak = streak; streakWord = e; }
+  });
+  const longest = sentences.length ? sentences[lens.indexOf(Math.max(...lens))] : "";
+  return {
+    sentences: sentences.length,
+    avg: sentences.length ? Math.round(lens.reduce((a, b) => a + b, 0) / sentences.length) : 0,
+    max: lens.length ? Math.max(...lens) : 0,
+    longCount: lens.filter(n => n > 80).length,
+    kanjiPct: chars ? Math.round(kanji / chars * 100) : 0,
+    maxStreak, streakWord,
+    longest: longest.slice(0, 60)
+  };
 }
 
 let toastTimer = 0;
@@ -336,6 +381,16 @@ function renderStats(cells){
   $("rankName").textContent = r.name;
   $("rankNote").textContent = "累計 " + state.totalWritten.toLocaleString("ja-JP") + " 字" +
     (r.next ? " ・ 次の位まで " + (r.next - state.totalWritten).toLocaleString("ja-JP") + " 字" : " ・ 最高位");
+  const pf = analyzeProof(state.body);
+  const items = [];
+  if (!pf.sentences) items.push("<li>本文を書くと、一文の長さや漢字の割合をここで点検します。</li>");
+  else {
+    items.push("<li>一文は平均 <b>" + pf.avg + "字</b>、最長 <b>" + pf.max + "字</b>（全" + pf.sentences + "文）。</li>");
+    if (pf.longCount) items.push('<li class="warn"><b>80字を超える文が' + pf.longCount + "つ</b>あります。最長は「" + escapeHtml(pf.longest) + "…」。読点か改行で割ると読みやすくなります。</li>");
+    items.push("<li>漢字は全体の <b>" + pf.kanjiPct + "%</b>。" + (pf.kanjiPct >= 40 ? "やや漢字が多めです。ひらがなに開くと柔らかくなります。" : pf.kanjiPct <= 15 && pf.sentences > 2 ? "ひらがなが多めです。要所を漢字にすると締まります。" : "読みやすい割合です。") + "</li>");
+    if (pf.maxStreak >= 3) items.push('<li class="warn">文末「<b>' + escapeHtml(pf.streakWord) + "」が <b>" + pf.maxStreak + "文連続</b>しています。体言止めや倒置でリズムを変えてみてください。</li>");
+  }
+  $("proof").innerHTML = items.join("");
   // 7日の歩み
   const days = [];
   for (let i = 6; i >= 0; i--){
@@ -351,11 +406,15 @@ function renderStats(cells){
 
 function renderDrafts(){
   const box = $("drafts");
-  if (!state.drafts.length){
-    box.innerHTML = '<div class="empty-note">まだ下書きがありません。「下書き棚に収める」で、今の本文をここに残せます。</div>';
+  const q = ($("draftSearch").value || "").trim();
+  const list = q ? state.drafts.filter(d => d.title.includes(q) || d.body.includes(q)) : state.drafts;
+  if (!list.length){
+    box.innerHTML = '<div class="empty-note">' + (q
+      ? "「" + escapeHtml(q) + "」に当たる下書きはありません。検索語を短くしてみてください。"
+      : "まだ下書きがありません。「下書き棚に収める」で、今の本文をここに残せます。") + "</div>";
     return;
   }
-  box.innerHTML = state.drafts.map(d =>
+  box.innerHTML = list.map(d =>
     '<article class="draft"><b>' + escapeHtml(d.title.trim() || "無題") + "</b>" +
     "<p>" + escapeHtml(d.body.slice(0, 120)) + "</p>" +
     '<div class="meta">' + countNonSpace(d.body).toLocaleString("ja-JP") + "字 ・ " + d.updated + " 更新</div>" +
@@ -383,10 +442,18 @@ function onEdit(){
   const now = countNonSpace(state.body);
   const delta = now - prevNonSpace;
   if (delta > 0){
-    const today = localDate(new Date());
-    state.daily[today] = (state.daily[today] || 0) + delta;
-    state.totalWritten += delta;
+    // 到達点を超えた分だけ数える（消して書き直す水増し防止）。
+    // 一度に200字超の増加は貼り付けとみなし、今日の字数には入れない。
+    const credit = delta > 200 ? 0 : Math.max(0, now - peakNonSpace);
+    if (credit > 0){
+      const today = localDate(new Date());
+      state.daily[today] = (state.daily[today] || 0) + credit;
+      state.totalWritten += credit;
+    } else if (delta > 200) {
+      $("savedNote").textContent = "貼り付けた分は今日の字数に入れていません";
+    }
   }
+  peakNonSpace = Math.max(peakNonSpace, now);
   prevNonSpace = now;
   render(true);
   clearTimeout(saveTimer);
@@ -404,6 +471,7 @@ $("nextPage").addEventListener("click", () => { page++; render(false); });
 
 $("shelve").addEventListener("click", () => {
   if (!state.body.trim()){ toast("本文が空です。まず何か書いてみてください"); return; }
+  snapshot("下書き棚への収納");
   const today = localDate(new Date());
   const existing = state.drafts.findIndex(d => d.title === state.title && state.title.trim());
   if (existing >= 0){
@@ -428,16 +496,18 @@ $("drafts").addEventListener("click", e => {
     if (!d) return;
     if (state.body.trim() && state.body !== d.body &&
         !confirm("今の本文を下書き「" + (d.title.trim() || "無題") + "」に置き換えますか？")) return;
+    snapshot("下書きを開く");
     state.title = d.title; state.body = d.body;
     els.title.value = d.title; els.body.value = d.body;
-    prevNonSpace = countNonSpace(d.body);
+    prevNonSpace = peakNonSpace = countNonSpace(d.body);
     save("下書きを開きました");
     render(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (delId){
     const d = state.drafts.find(x => x.id === delId);
-    if (!d || !confirm("下書き「" + (d.title.trim() || "無題") + "」を捨てますか？")) return;
+    if (!d || !confirm("下書き「" + (d.title.trim() || "無題") + "」を捨てますか？（ひとつ戻すで復元できます）")) return;
+    snapshot("下書きを捨てる");
     state.drafts = state.drafts.filter(x => x.id !== delId);
     save();
     renderDrafts();
@@ -446,22 +516,39 @@ $("drafts").addEventListener("click", e => {
 });
 $("sample").addEventListener("click", () => {
   if (state.body.trim() && !confirm("今の本文を見本に置き換えますか？")) return;
+  snapshot("見本を入れる");
   state.title = SAMPLE_TITLE; state.body = SAMPLE;
   els.title.value = SAMPLE_TITLE; els.body.value = SAMPLE;
-  prevNonSpace = countNonSpace(SAMPLE);
+  prevNonSpace = peakNonSpace = countNonSpace(SAMPLE);
   save("見本を入れました");
   render(true);
 });
 $("clear").addEventListener("click", () => {
   if (!state.body.trim() && !state.title.trim()){ toast("すでに白紙です"); return; }
-  if (!confirm("題名と本文を白紙にしますか？（下書き棚は残ります）")) return;
+  if (!confirm("題名と本文を白紙にしますか？（下書き棚は残ります。ひとつ戻すで復元できます）")) return;
+  snapshot("白紙にする");
   state.title = ""; state.body = "";
   els.title.value = ""; els.body.value = "";
-  prevNonSpace = 0;
+  prevNonSpace = peakNonSpace = 0;
   save("白紙にしました");
   render(true);
   els.body.focus();
 });
+$("undoBtn").addEventListener("click", () => {
+  if (!undoSnap) return;
+  const label = undoSnap.label;
+  state = sanitize(undoSnap.state);
+  undoSnap = null;
+  $("undoBtn").disabled = true;
+  $("undoBtn").textContent = "ひとつ戻す";
+  els.title.value = state.title; els.body.value = state.body; els.goal.value = String(state.goal);
+  prevNonSpace = peakNonSpace = countNonSpace(state.body);
+  save("「" + label + "」を戻しました");
+  renderDrafts();
+  render(true);
+  toast("「" + label + "」を戻しました");
+});
+$("draftSearch").addEventListener("input", renderDrafts);
 $("copy").addEventListener("click", async () => {
   const text = (state.title.trim() ? state.title.trim() + "\n\n" : "") + state.body;
   if (!text.trim()){ toast("コピーする本文がありません"); return; }
