@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4eee1">
 <meta name="color-scheme" content="light">
 <title>原稿帖（Genkō-chō）— 400字詰め原稿用紙で書く帖</title>
-<meta name="description" content="書いた文章が400字詰め原稿用紙に縦書きで流れ込む執筆帖。文字数・枚数・目標・下書き棚・日々の歩みを記録します。">
+<meta name="description" content="書いた文章が400字詰め原稿用紙に縦書きで流れ込む執筆帖。文字数・枚数・目標・下書き棚・日々の歩み・原稿用紙のままの印刷を記録します。">
 <style>
 :root{
   --paper:#f4eee1; --sheet:#fffdf6; --ink:#26221c; --muted:#6f675a;
@@ -20,8 +20,11 @@ body{margin:0;background:var(--paper);color:var(--ink);
   font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
   line-height:1.7;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;cursor:pointer}
+button{min-height:48px;cursor:pointer}
 :focus-visible{outline:3px solid var(--indigo);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--sheet);color:var(--ink);padding:12px 16px;z-index:30;border:1px solid var(--line);border-radius:8px}
+.skip:focus{left:8px;min-height:48px;display:inline-flex;align-items:center}
+#printArea{display:none}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 72px}
 header{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:16px}
 .seal{width:58px;height:58px;flex:none;background:var(--verm);color:#fff8ec;border-radius:8px;
@@ -105,9 +108,29 @@ footer a{color:var(--indigo)}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;scroll-behavior:auto!important}
 }
+/* 印刷: 画面の道具を隠し、原稿用紙の全枚だけを出す（A4縦・1枚に400字） */
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff}
+  .wrap,.toast,.skip{display:none!important}
+  #printArea{display:block}
+  .psheet{page-break-after:always;break-after:page}
+  .psheet:last-child{page-break-after:auto;break-after:auto}
+  .phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4mm}
+  .phead b{font-size:14pt;letter-spacing:.2em}
+  .phead span{font-size:9pt;color:#555;font-variant-numeric:tabular-nums}
+  .pgrid{display:flex;flex-direction:row-reverse;border:1px solid #8a7a5a}
+  .pcol{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+  .pcell{aspect-ratio:1;border-right:1px solid #c9b896;border-bottom:1px solid #c9b896;
+    display:grid;place-items:center;font-size:11pt;line-height:1;color:#1c1913}
+  .pcol:last-child .pcell{border-left:none}
+  .pcell.top{border-top:none}
+  .pfoot{text-align:right;font-size:9pt;color:#555;margin-top:3mm;font-variant-numeric:tabular-nums}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#body">本文の入力へ</a>
 <div class="wrap">
   <header>
     <div class="seal" aria-hidden="true">原</div>
@@ -132,6 +155,7 @@ footer a{color:var(--indigo)}
         <button class="btn ghost" id="sample" type="button">見本を入れる</button>
         <button class="btn ghost" id="copy" type="button">本文をコピー</button>
         <button class="btn ghost" id="download" type="button">.txt で保存</button>
+        <button class="btn ghost" id="printBtn" type="button">原稿用紙で印刷</button>
         <button class="btn ghost" id="clear" type="button">白紙にする</button>
         <button class="btn ghost" id="undoBtn" type="button" disabled>ひとつ戻す</button>
       </div>
@@ -190,6 +214,7 @@ footer a{color:var(--indigo)}
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
 
 <script>
 "use strict";
@@ -277,6 +302,13 @@ function toCells(text){
   return cells;
 }
 function pageCount(cells){ return Math.max(1, Math.ceil((cells.length + 1) / PER_PAGE)); }
+// 印刷用に全マスを400字ずつの枚へ分ける。ちょうど400字でも次枚は作らない（カーソル分の余分は印刷しない）。
+function paginateCells(cells){
+  const pages = [];
+  const n = Math.max(1, Math.ceil(cells.length / PER_PAGE));
+  for (let p = 0; p < n; p++) pages.push(cells.slice(p * PER_PAGE, (p + 1) * PER_PAGE));
+  return pages;
+}
 function rankFor(total){
   let name = RANKS[0][1], next = null;
   for (const [need, label] of RANKS){
@@ -569,6 +601,35 @@ $("download").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast(name + " を保存しました");
 });
+
+// 印刷前に全枚ぶんの原稿用紙を組み立てる。画面のプレビューは1枚だけなので、印刷はここから出す。
+function buildPrint(){
+  const cells = toCells(state.body);
+  const pages = paginateCells(cells);
+  const title = state.title.trim() || "無題";
+  $("printArea").innerHTML = pages.map((pg, p) => {
+    let cols = "";
+    for (let c = 0; c < COLS; c++){
+      cols += '<div class="pcol">';
+      for (let r = 0; r < ROWS; r++){
+        const ch = pg[c * ROWS + r] || "";
+        cols += '<div class="pcell' + (r === 0 ? " top" : "") + '">' + escapeHtml(ch) + "</div>";
+      }
+      cols += "</div>";
+    }
+    return '<section class="psheet"><div class="phead"><b>' + escapeHtml(p === 0 ? title : "") +
+      '</b><span>400字詰め原稿用紙</span></div><div class="pgrid">' + cols +
+      '</div><div class="pfoot">' + (p + 1) + " / " + pages.length + " 枚</div></section>";
+  }).join("");
+  return pages.length;
+}
+$("printBtn").addEventListener("click", () => {
+  if (!state.body.trim()){ toast("印刷する本文がありません。まず何か書いてみてください"); return; }
+  const n = buildPrint();
+  toast("原稿用紙 " + n + "枚を印刷します（PDF保存も選べます）");
+  window.print();
+});
+window.addEventListener("beforeprint", buildPrint);
 
 renderDrafts();
 render(true);
