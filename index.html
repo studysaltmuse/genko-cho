@@ -40,7 +40,7 @@ h1 .en{display:block;font-size:12px;letter-spacing:.34em;color:var(--muted);marg
 .panel h2{margin:0 0 12px;font-size:18px;letter-spacing:.18em}
 .panel h2 small{color:var(--muted);letter-spacing:.05em;font-size:12px;margin-left:8px}
 label{display:block;font-size:13px;color:var(--muted);letter-spacing:.12em;margin:14px 0 6px}
-input[type=text],select,textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:16px}
+input[type=text],select,textarea{width:100%;min-height:48px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:16px}
 textarea{min-height:340px;resize:vertical;line-height:1.95}
 input[type=text]:focus,select:focus,textarea:focus{border-color:var(--indigo);outline:none;box-shadow:0 0 0 3px rgba(47,75,124,.18)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -92,7 +92,7 @@ input[type=text]:focus,select:focus,textarea:focus{border-color:var(--indigo);ou
 .day.today i{background:var(--verm)}
 .day b{display:block;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-footer a{color:var(--indigo)}
+footer a{color:var(--indigo);display:inline-flex;align-items:center;min-height:48px;padding:0 4px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fff8ec;
   padding:11px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:20;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
